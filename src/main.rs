@@ -1,25 +1,28 @@
+mod mochineko_engine;
+pub mod shader_manager;
+
 use std::ffi::CString;
 use std::fs;
 use glfw::{Action, Context, Key};
+use mochineko_engine::MochinekoEngine;
+use rfd::{MessageButtons, MessageDialog, MessageLevel};
 
 fn main() {
-    let mut glfw = glfw::init(glfw::fail_on_errors)
-        .expect("GLFWの初期化に失敗しました");
+    let mut engine = MochinekoEngine::new();
 
-    let (mut window, events) =
-        glfw.create_window(
-            1280,
-            720,
-            "Game",
-            glfw::WindowMode::Windowed).unwrap();
+    unsafe {
+        if !engine.init() {
+            MessageDialog::new()
+                .set_level(MessageLevel::Error)
+                .set_title("エラー")
+                .set_description("エンジンの初期化に失敗しました")
+                .set_buttons(MessageButtons::Ok)
+                .show();
+            return;
+        }
+    }
 
-    window.make_current();
-    window.set_key_polling(true);
-
-    gl::load_with(|s| {
-        window.get_proc_address(s)
-            .map_or(std::ptr::null(), |p| p as *const _)
-    });
+    let (window, events, shader_manager, glfw) = engine.get();
 
     unsafe { gl::Viewport(0, 0, 1280, 720); }
     let vertices: [f32; 9] = [
@@ -51,32 +54,8 @@ fn main() {
         gl::EnableVertexAttribArray(0);
     }
 
-    let vertexShader = CString::new(fs::read_to_string("Vertex.glsl").unwrap()).unwrap();
-    let fragmentShader = CString::new(fs::read_to_string("Fragment.glsl").unwrap()).unwrap();
 
     unsafe {
-        let vs = gl::CreateShader(gl::VERTEX_SHADER);
-        gl::ShaderSource(
-            vs, 1, &vertexShader.as_ptr(),
-            std::ptr::null()
-        );
-        gl::CompileShader(vs);
-
-        let fs = gl::CreateShader(gl::FRAGMENT_SHADER);
-        gl::ShaderSource(
-            fs, 1, &fragmentShader.as_ptr(),
-            std::ptr::null()
-        );
-        gl::CompileShader(fs);
-
-        let program = gl::CreateProgram();
-        gl::AttachShader(program, vs);
-        gl::AttachShader(program, fs);
-        gl::LinkProgram(program);
-
-        gl::DeleteShader(vs);
-        gl::DeleteShader(fs);
-
         while !window.should_close() {
             glfw.poll_events();
 
@@ -92,7 +71,7 @@ fn main() {
             gl::ClearColor(0.0, 0.0, 0.0, 1.0);
             gl::Clear(gl::COLOR_BUFFER_BIT);
 
-            gl::UseProgram(program);
+            gl::UseProgram(shader_manager.get_shader_program());
             gl::BindVertexArray(vao);
             gl::DrawArrays(gl::TRIANGLES, 0, 3);
 
