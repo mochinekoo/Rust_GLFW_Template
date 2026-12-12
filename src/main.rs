@@ -1,11 +1,13 @@
 mod mochineko_engine;
 pub mod shader_manager;
+pub mod triangle;
 
 use std::ffi::CString;
 use std::fs;
 use glfw::{Action, Context, Key};
 use mochineko_engine::MochinekoEngine;
 use rfd::{MessageButtons, MessageDialog, MessageLevel};
+use crate::triangle::Triangle;
 
 fn main() {
     let mut engine = MochinekoEngine::new();
@@ -25,36 +27,9 @@ fn main() {
     let (window, events, shader_manager, glfw) = engine.get();
 
     unsafe { gl::Viewport(0, 0, 1280, 720); }
-    let vertices: [f32; 9] = [
-        0.0,  0.5, 0.0,
-        -0.5, -0.5, 0.0,
-        0.5, -0.5, 0.0,
-    ];
-    let mut vao = 0;
-    let mut vbo = 0;
-
-    unsafe {
-        gl::GenVertexArrays(1, &mut vao);
-        gl::GenBuffers(1, &mut vbo);
-        gl::BindVertexArray(vao);
-        gl::BindBuffer(gl::ARRAY_BUFFER, vbo);
-        gl::BufferData(
-            gl::ARRAY_BUFFER,
-            (vertices.len() * size_of::<f32>()) as isize,
-            vertices.as_ptr() as *const _,
-            gl::STATIC_DRAW);
-        gl::VertexAttribPointer(
-            0,
-            3,
-            gl::FLOAT,
-            gl::FALSE,
-            (3 * size_of::<f32>()) as i32,
-            std::ptr::null(),
-        );
-        gl::EnableVertexAttribArray(0);
-    }
-
-
+    let mut triangle = Triangle::new();
+    triangle.init();
+    
     unsafe {
         while !window.should_close() {
             glfw.poll_events();
@@ -72,8 +47,8 @@ fn main() {
             gl::Clear(gl::COLOR_BUFFER_BIT);
 
             gl::UseProgram(shader_manager.get_shader_program());
-            gl::BindVertexArray(vao);
-            gl::DrawArrays(gl::TRIANGLES, 0, 3);
+            triangle.update();
+            triangle.draw();
 
             window.swap_buffers();
         }
