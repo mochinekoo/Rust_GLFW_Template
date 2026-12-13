@@ -2,12 +2,14 @@ use std::ptr::null;
 use std::sync::OnceLock;
 use glfw::{Context, Glfw, GlfwReceiver, PWindow, WindowEvent};
 use crate::shader_manager::ShaderManager;
+use crate::object_manager::ObjectManager;
 
 pub struct MochinekoEngine {
     shader_manager: ShaderManager,
     window: Option<PWindow>,
     glfw: Option<Glfw>,
     events: Option<GlfwReceiver<(f64, WindowEvent)>>,
+    obj_manager: ObjectManager
 }
 
 impl MochinekoEngine {
@@ -17,13 +19,15 @@ impl MochinekoEngine {
             shader_manager: ShaderManager::new(),
             window: None,
             glfw: None,
-            events: None
+            events: None,
+            obj_manager: ObjectManager::new()
         }
     }
 
     pub unsafe fn init(&mut self) -> bool {
         Self::init_gl(self);
         self.shader_manager.init_manager();
+        self.obj_manager.init_manager();
         return true;
     }
 
@@ -51,12 +55,13 @@ impl MochinekoEngine {
         return true;
     }
 
-    pub fn get(&mut self) -> (&mut PWindow, &mut GlfwReceiver<(f64, WindowEvent)>, &mut ShaderManager, &mut Glfw) {
+    pub fn get(&mut self) -> (&mut PWindow, &mut GlfwReceiver<(f64, WindowEvent)>, &mut ShaderManager, &mut Glfw, &mut ObjectManager) {
         return  (
             self.window.as_mut().unwrap(),
             self.events.as_mut().unwrap(),
             &mut self.shader_manager,
             self.glfw.as_mut().unwrap(),
+            &mut self.obj_manager
         )
     }
 

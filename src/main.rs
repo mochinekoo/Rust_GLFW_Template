@@ -1,6 +1,7 @@
 mod mochineko_engine;
 pub mod shader_manager;
 pub mod triangle;
+pub mod object_manager;
 
 use std::ffi::CString;
 use std::fs;
@@ -24,11 +25,10 @@ fn main() {
         }
     }
 
-    let (window, events, shader_manager, glfw) = engine.get();
+    let (window, events, shader_manager, glfw, obj_manager) = engine.get();
 
     unsafe { gl::Viewport(0, 0, 1280, 720); }
-    let mut triangle = Triangle::new();
-    triangle.init();
+    obj_manager.add_obj(Triangle::new());
     
     unsafe {
         while !window.should_close() {
@@ -47,8 +47,8 @@ fn main() {
             gl::Clear(gl::COLOR_BUFFER_BIT);
 
             gl::UseProgram(shader_manager.get_shader_program());
-            triangle.update();
-            triangle.draw();
+            obj_manager.update_obj();
+            obj_manager.draw_obj();
 
             window.swap_buffers();
         }
