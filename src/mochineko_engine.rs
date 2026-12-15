@@ -1,8 +1,11 @@
+use std::cell::RefCell;
 use std::ptr::null;
 use std::sync::OnceLock;
 use glfw::{Context, Glfw, GlfwReceiver, PWindow, WindowEvent};
 use crate::shader_manager::ShaderManager;
 use crate::object_manager::ObjectManager;
+
+pub static mut ENGINE_INSTANCE: *mut MochinekoEngine = std::ptr::null_mut();
 
 pub struct MochinekoEngine {
     shader_manager: ShaderManager,
